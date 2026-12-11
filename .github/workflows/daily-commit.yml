@@ -1,0 +1,41 @@
+name: Daily Activity Log
+
+on:
+  schedule:
+    # 18:30 UTC = 12:00 AM IST (Asia/Kolkata)
+    - cron: '30 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  log-activity:
+    runs-on: ubuntu-latest
+    env:
+      MIN_COMMITS: 1
+      MAX_COMMITS: 3
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Git identity
+        run: |
+          git config user.name "Sachidadubey"
+          git config user.email "sachidanand2580@gmail.com"
+
+      - name: Create random daily log commits
+        run: |
+          COUNT=$(shuf -i ${MIN_COMMITS}-${MAX_COMMITS} -n 1)
+          TODAY_IST=$(TZ='Asia/Kolkata' date '+%Y-%m-%d')
+          echo "Creating $COUNT commit(s) for $TODAY_IST"
+
+          for i in $(seq 1 "$COUNT"); do
+            NOW_IST=$(TZ='Asia/Kolkata' date '+%Y-%m-%d %H:%M:%S IST')
+            echo "- [$NOW_IST] Log entry #$i" >> activity-log.md
+            git add activity-log.md
+            git commit -m "chore: daily log $TODAY_IST (#$i)"
+          done
+
+      - name: Push changes
+        run: git push
